@@ -2,6 +2,37 @@
   "baseline": "4a38c09",
   "publicationBaseline": "788787f077d42fc3b3346a4f4a612947b97ce2e8",
   "commits": {
+    "4465e68fe989e0162662993354d6a0fc53444aac": {
+      "category": "operations",
+      "en": "Clarifies task-bound continuation, command tokens and external CI recovery in paired documentation; application behavior is unchanged.",
+      "ru": "В обеих языковых версиях документации уточнены продолжение точной задачи, токены команд и восстановление после внешнего исправления CI; поведение приложения не изменилось.",
+      "exclusionScope": "docs-only",
+      "exclude": "Changes only paired project and command-reference pages, the source classification ledger and coverage audit; no application code or runtime behavior changes."
+    },
+    "3f3094d6fd68a517a415309d7a1f29890a0343e7": {
+      "category": "improved",
+      "page": "codex-sessions",
+      "en": "Autonomous successors retain proven predecessor screenshots with ordered text and image parts, bounded validation and private immutable native attachments; image history grants no new approval.",
+      "ru": "Автономные преемники сохраняют подтверждённые снимки экрана предшественников: порядок текста и изображений, проверку лимитов и закрытые неизменяемые нативные вложения; история изображений не даёт новых разрешений."
+    },
+    "d77bacec7083851f00a59b4780e419afbb34df0f": {
+      "category": "new",
+      "page": "run-store",
+      "en": "Projects displays durable per-run token usage, model and stage details, observed attempts and API-equivalent cost estimates, with explicit partial or missing coverage rather than subscription charges.",
+      "ru": "Projects показывает сохранённое использование токенов по запуску, модели и этапы, известные попытки и оценку эквивалента API с явными отметками неполных или отсутствующих данных; это не списания по подписке."
+    },
+    "8e157d63142ce6c14c792056a93ef3ed1a6aa861": {
+      "category": "fixed",
+      "page": "engineering-evidence",
+      "en": "Allows owner-requested CI repair after a proven released review-fix delivery fails CI, within the existing two-attempt budget; original findings reconcile only after verified green CI and technical cleanup.",
+      "ru": "Разрешено запрошенное владельцем исправление CI после подтверждённой доставки и освобождения задачи исправления ревью, если CI упал, в прежнем лимите двух попыток; исходные замечания согласуются только после проверенного зелёного CI и очистки технической задачи."
+    },
+    "755012c832ce351aea19fb28a5d72ad9b7cf11b2": {
+      "category": "fixed",
+      "page": "codex-sessions",
+      "en": "Successor image capture accepts strictly validated JPEG and exact local-image receipts from the working copy's attachment store, preserving original bytes and refusing unsafe files or receipt mismatches.",
+      "ru": "При передаче изображений преемнику поддерживаются JPEG со строгой проверкой и точные квитанции локальных изображений из хранилища вложений рабочей копии; исходные байты сохраняются, небезопасные файлы и несовпавшие квитанции блокируют запуск."
+    },
     "d2bc9af3a909898fb6b7b0145d7c3695af46e638": {
       "category": "operations",
       "en": "Records the previous documentation audit and its source classification; application behavior is unchanged.",
