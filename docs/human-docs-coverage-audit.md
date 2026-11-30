@@ -1,5 +1,35 @@
 # Human docs coverage audit — 2026-09-28
 
+## Weekly audit — 2026-11-30, proposal dp_e775f9b64e93
+
+This is an unpublished documentation proposal, not an application release or evidence that a PR or decision card already exists.
+
+### Source, watermarks and scope
+
+- The assigned proposal was checked read-only: state `drafting`, base `755012c832ce351aea19fb28a5d72ad9b7cf11b2`, matching its existing branch, worktree and summary location. No second proposal was created.
+- The audit source is a clean standalone clone marked `kurami-docs-audit-v1`. HEAD and `origin/main` agree on `755012c832ce351aea19fb28a5d72ad9b7cf11b2`, independently confirmed with read-only `git ls-remote`. Its reflog records the wrapper's fast-forward at 04:00 UTC on the audit day. The wrapper checks the dedicated marker, root, main branch and clean tree before fetching its tracking ref and merging with `--ff-only`. This audit did not update the source or canonical application checkout.
+- The promoted release marker records the same docs SHA, `revision: null` and retained `changelogRevision: ee02f37312508acac4d044cfcd223884d7e65bcc`. The existing trusted deployment-controller manifest passes `existingDeploymentManifest`'s private regular-file and schema checks and records successful app SHA `ee02f37312508acac4d044cfcd223884d7e65bcc`. This verifies the recorded deployment watermark, not newer runtime availability or an authenticated live smoke check. No credentials were inspected and no manifest was created or changed.
+- The promoted-docs range is empty. The full publication-baseline range `788787f077d42fc3b3346a4f4a612947b97ce2e8..755012c832ce351aea19fb28a5d72ad9b7cf11b2` contains 261 commits. The inventory checks this entire range, preserving the earlier coverage evidence and all 285 existing classifications. All five outstanding identities were reviewed, irrespective of calendar week. Contentless merges are skipped only under the established parent-tree-equality rule.
+
+### Reviewed changes and reader coverage
+
+| Area and final source SHA | Source evidence and paired coverage | Proposal |
+| --- | --- | --- |
+| Previous documentation audit: `4465e68fe989e0162662993354d6a0fc53444aac` | Diff changes only paired project/command pages, the ledger and coverage report; continuation and external-repair corrections are already present | Specific docs-only exclusion with bilingual explanation; no public application entry |
+| Screenshot handoff: `3f3094d6fd68a517a415309d7a1f29890a0343e7` | Predecessor receipt comparison, ordered multipart evidence, successor validation, private launch bundle and sealed native attachments; session copy and existing ownership diagram preserve the distinction between history and approval | Bilingual source classification only |
+| Per-run usage: `d77bacec7083851f00a59b4780e419afbb34df0f` | Migration, bounded collector, durable checkpoints, attribution read model and Projects presentation; both Run Store pages already explain missing/partial coverage, stages, attempts, elapsed time and API-equivalent pricing | Bilingual source classification only; no new storage diagram required for this secondary projection |
+| CI repair after review-fix failure: `8e157d63142ce6c14c792056a93ef3ed1a6aa861` | Shared exact-delivery eligibility, source preflight and original-round reconciliation; both engineering-evidence pages already cover explicit owner request, the shared two-attempt budget, exact clean source, archived worker and green-CI cleanup before reconciliation | Bilingual source classification only; the existing CI diagram remains a bounded overview rather than an exhaustive exception graph |
+| JPEG and local-image receipts: `755012c832ce351aea19fb28a5d72ad9b7cf11b2` | Strict image decode, exact native wrapper/hash comparison, bounded attachment-store reads without following symlinks and launcher byte preservation; both Codex session and runtime-layout pages already describe these boundaries | Bilingual source classification only |
+
+The impact map points these changes to Projects, the command reference and platform runtime layout. Relevant internal lifecycle and technical references were compared with current implementation rather than treated as deployment evidence. Regression assertions for image provenance, usage coverage and repair eligibility were inspected as source evidence, not executed as application tests. No concrete additional reader-copy contradiction was identified; existing EN/RU copy and diagram topology are preserved. The four public source entries are beyond the verified application watermark: their commit dates are not dates of runtime availability.
+
+### Verification and handoff
+
+- `bin/kurami-dev-run node src/human-docs/tools/check-pages.ts codex-sessions run-store engineering-evidence runtime-layout owner-controls commands human-control` passed: seven paired routes, zero errors, 14 diagrams. Relevant paired text and diagram definitions were inspected; no screenshot or live runtime audit is claimed for this ledger-only proposal.
+- `bin/kurami-dev-run node tests/human-docs/verify.ts` passed: 66 bilingual article pairs, Markdown subset, diagram kit, legacy routes, privacy and curated release gate. No application regression suite was run.
+- Read-only `collectDocsAudit` using the unchanged source, draft ledger, promoted build marker and existing trusted deployment manifest returns `unclassifiedShas: []`, clean source, no commits since promoted docs and the unchanged verified app SHA. Parsed comparison confirms that all 285 previous classifications are unchanged and exactly five were added.
+- Edits are limited to the ledger and this coverage report; no reader pages changed. The final bilingual summary hands the proposal to the approval worker, which owns subsequent checks, PR creation and the separate Publish/Discuss/Reject card. No commit, push, docs promotion, application deployment or infrastructure change was performed.
+
 ## Weekly audit — 2026-11-23, proposal dp_8a5852fb2265
 
 This is an unpublished documentation proposal, not an application release or evidence that an approval card already exists.
