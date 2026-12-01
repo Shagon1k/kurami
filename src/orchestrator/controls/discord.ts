@@ -1,3 +1,4 @@
+import { canRepairAttentionCi } from "../runtime/ci-repair-eligibility.ts";
 import { reviewFixStartupFailure } from "../../projects-site/review-fix-failure.ts";
 import { ownerDecisionAwaitingDispatch } from "../projects/owner-decision.ts";
 import { reviewLabel, type ReviewProfile } from "../projects/reviews/profiles.ts";
@@ -255,7 +256,7 @@ const desiredSurfaceDigestSql = `
   COALESCE(r.completion_requested_at, 'completion:none') || ':' ||
   COALESCE(r.preview_requirement_satisfied_at, 'preview-satisfied:none') || ':' ||
   COALESCE(ps.hostname, 'host:none') || ':' ||
-  COALESCE(r.stop_reason, 'stop:none') || ':discord-ux-v19'
+  COALESCE(r.stop_reason, 'stop:none') || ':discord-ux-v20'
   || ':' || COALESCE(ci.content_digest, 'ci:none') || ':' ||
   (SELECT COUNT(*) FROM run_ci_repair_attempts repair_count
    WHERE repair_count.run_id = r.run_id) || ':' ||
@@ -1285,10 +1286,17 @@ export function controlComponents(
           ),
         );
     }
+    let attentionCiRepairEligible = false;
+    if (card.run_state === "needs_attention" && card.owner_state === "none") {
+      const database = openOrchestratorDatabase(databasePath, { readOnly: true });
+      try {
+        attentionCiRepairEligible = canRepairAttentionCi(database, card.run_id);
+      } finally { database.close(); }
+    }
     const ciRepairEligible =
       !preservedCancellation &&
       card.stage !== "ci_repair_queued" &&
-      card.run_state === "parked_review" &&
+      (card.run_state === "parked_review" || attentionCiRepairEligible) &&
       card.owner_state === "none" &&
       Boolean(card.codex_thread_id) &&
       card.previous_codex_thread_id === null &&
