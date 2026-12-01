@@ -10,6 +10,8 @@ import { reconcileReviewFixRounds } from "../src/orchestrator/runtime/reconcile-
 
 const home=mkdtempSync(resolve(tmpdir(),"kurami-review-fix-ci-repair-"));
 const env:NodeJS.ProcessEnv={...process.env,KURAMI_HOME:home};
+process.env.KURAMI_HOME = home;
+const { controlComponents } = await import("../src/orchestrator/controls/discord.ts");
 execFileSync(process.execPath,[resolve(import.meta.dirname,"../src/orchestrator/state/init-run-store.ts")],{env,stdio:"pipe"});
 mkdirSync(resolve(home,"config"),{recursive:true});
 for(const file of ["projects.yaml","orchestrator.yaml"])copyFileSync(resolve(import.meta.dirname,"../deploy/config",file),resolve(home,"config",file));
@@ -61,7 +63,19 @@ try {
     INSERT INTO run_state_history(run_id,from_state,to_state,reason,details_json)
       VALUES('r_nochange','needs_attention','needs_attention','review_fix_task_archived',
       '{"roundId":"rfr_123abc","reviewFixCodexThreadId":"review-worker","restoredCodexThreadId":"primary"}');`);
+  const discordHasCiRepair = () => {
+    const card = {
+      ...native('controls/run.ts', ['controls', '--project', 'pickflick', '--issue', '56']),
+      stage: 'needs_attention', run_state: 'needs_attention',
+      attention_ci_repair_eligible: canRepairReviewFixCi(database, runId),
+      previous_codex_thread_id: null, ci_repair_request_active_count: 0,
+      ai_review_request_active_count: 0, review_fix_request_active_count: 0,
+    } as Parameters<typeof controlComponents>[0];
+    const project = { repository: 'Shagon1k/PickFlick', workspace: { branch_prefix: 'PF' } } as Parameters<typeof controlComponents>[1];
+    return JSON.stringify(controlComponents(card, project, null)).includes(`kurami:ci_repair:${runId}`);
+  };
   assert.equal(canRepairReviewFixCi(database,runId),true);
+  assert.equal(discordHasCiRepair(), true, 'Discord must expose the backend-approved attention CI fix');
   const refusals=[
     "UPDATE runs SET owner_state='remote'", "UPDATE runs SET stop_reason='cancelled'",
     "UPDATE runs SET completion_requested_at='pending',completion_source_event_id='e'", "UPDATE runs SET archived_at='now'",
@@ -83,6 +97,7 @@ try {
     database.exec('ROLLBACK TO refusal; RELEASE refusal');
   }
   database.exec("UPDATE run_codex_tasks SET released_at=NULL");
+  assert.equal(discordHasCiRepair(), false, 'Discord must hide repair until the writer is released');
   assert.ok(!native('controls/run.ts',['controls','--project','pickflick','--issue','56']).available_actions.includes('ci_repair'));
   assert.throws(()=>native('controls/run.ts',['request','--run-id',runId,'--action','ci_repair','--via','cli','--apply']));
   database.exec("UPDATE run_codex_tasks SET released_at=datetime('now')");

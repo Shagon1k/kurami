@@ -1,3 +1,4 @@
+import { canRepairAttentionCi } from "../runtime/ci-repair-eligibility.ts";
 import { reviewFixStartupFailure } from "../../projects-site/review-fix-failure.ts";
 import { ownerDecisionAwaitingDispatch } from "../projects/owner-decision.ts";
 import { reviewLabel, type ReviewProfile } from "../projects/reviews/profiles.ts";
@@ -152,6 +153,7 @@ type CardRow = {
   ci_aggregate_state: CiState | null;
   ci_checks_json: string | null;
   ci_last_error: string | null;
+  attention_ci_repair_eligible?: boolean;
   ci_repair_attempt_count: number;
   ci_repair_state: string | null;
   ci_repair_head_sha?: string | null;
@@ -255,7 +257,7 @@ const desiredSurfaceDigestSql = `
   COALESCE(r.completion_requested_at, 'completion:none') || ':' ||
   COALESCE(r.preview_requirement_satisfied_at, 'preview-satisfied:none') || ':' ||
   COALESCE(ps.hostname, 'host:none') || ':' ||
-  COALESCE(r.stop_reason, 'stop:none') || ':discord-ux-v19'
+  COALESCE(r.stop_reason, 'stop:none') || ':discord-ux-v20'
   || ':' || COALESCE(ci.content_digest, 'ci:none') || ':' ||
   (SELECT COUNT(*) FROM run_ci_repair_attempts repair_count
    WHERE repair_count.run_id = r.run_id) || ':' ||
@@ -567,6 +569,8 @@ function withProfileReviews(database:DatabaseSync,card:CardRow):CardRow {
     card.stage="review_fix_queued";card.review_fix_state="queued";
     card.detail="Decision ready queued; no worker dispatch confirmed.";
   }
+  card.attention_ci_repair_eligible = card.run_state === "needs_attention" &&
+    canRepairAttentionCi(database, card.run_id);
   card.clarity=readReviewEvidence(database,card.run_id,"clarity",card.ci_head_sha);
   card.spec=readReviewEvidence(database,card.run_id,"spec",card.ci_head_sha);
   card.primary_writer_diagnostic = primaryStoppedDiagnostic(database, card.run_id);
@@ -1288,7 +1292,7 @@ export function controlComponents(
     const ciRepairEligible =
       !preservedCancellation &&
       card.stage !== "ci_repair_queued" &&
-      card.run_state === "parked_review" &&
+      (card.run_state === "parked_review" || card.attention_ci_repair_eligible === true) &&
       card.owner_state === "none" &&
       Boolean(card.codex_thread_id) &&
       card.previous_codex_thread_id === null &&
