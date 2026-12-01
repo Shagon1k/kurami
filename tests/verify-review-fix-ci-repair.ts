@@ -67,6 +67,7 @@ try {
     const card = {
       ...native('controls/run.ts', ['controls', '--project', 'pickflick', '--issue', '56']),
       stage: 'needs_attention', run_state: 'needs_attention',
+      attention_ci_repair_eligible: canRepairReviewFixCi(database, runId),
       previous_codex_thread_id: null, ci_repair_request_active_count: 0,
       ai_review_request_active_count: 0, review_fix_request_active_count: 0,
     } as Parameters<typeof controlComponents>[0];

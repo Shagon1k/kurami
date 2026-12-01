@@ -153,6 +153,7 @@ type CardRow = {
   ci_aggregate_state: CiState | null;
   ci_checks_json: string | null;
   ci_last_error: string | null;
+  attention_ci_repair_eligible?: boolean;
   ci_repair_attempt_count: number;
   ci_repair_state: string | null;
   ci_repair_head_sha?: string | null;
@@ -568,6 +569,8 @@ function withProfileReviews(database:DatabaseSync,card:CardRow):CardRow {
     card.stage="review_fix_queued";card.review_fix_state="queued";
     card.detail="Decision ready queued; no worker dispatch confirmed.";
   }
+  card.attention_ci_repair_eligible = card.run_state === "needs_attention" &&
+    canRepairAttentionCi(database, card.run_id);
   card.clarity=readReviewEvidence(database,card.run_id,"clarity",card.ci_head_sha);
   card.spec=readReviewEvidence(database,card.run_id,"spec",card.ci_head_sha);
   card.primary_writer_diagnostic = primaryStoppedDiagnostic(database, card.run_id);
@@ -1286,17 +1289,10 @@ export function controlComponents(
           ),
         );
     }
-    let attentionCiRepairEligible = false;
-    if (card.run_state === "needs_attention" && card.owner_state === "none") {
-      const database = openOrchestratorDatabase(databasePath, { readOnly: true });
-      try {
-        attentionCiRepairEligible = canRepairAttentionCi(database, card.run_id);
-      } finally { database.close(); }
-    }
     const ciRepairEligible =
       !preservedCancellation &&
       card.stage !== "ci_repair_queued" &&
-      (card.run_state === "parked_review" || attentionCiRepairEligible) &&
+      (card.run_state === "parked_review" || card.attention_ci_repair_eligible === true) &&
       card.owner_state === "none" &&
       Boolean(card.codex_thread_id) &&
       card.previous_codex_thread_id === null &&
