@@ -1,6 +1,9 @@
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { completeSuccessions } from "./complete-successions.ts";
 import { capturePrimaryStoppedResult, type PrimaryStoppedResult } from "../../integrations/codex/primary-diagnostic.ts";
-import { captureParkProcesses, cleanupParkProcesses, saveParkProcesses, loadParkProcesses, clearParkProcesses } from "./park-processes.ts";
+import { worktreeWriters } from "./recover-legacy-ci-timeout.ts";
+import { assertNoRemainingPrimaryHelpers, captureParkProcesses, cleanupParkProcesses, saveParkProcesses, loadParkProcesses, clearParkProcesses } from "./park-processes.ts";
 import { taskForSession, protocolTurnSucceeded } from "../../integrations/codex/task-store.ts";
 import { protocolRemoteBlocker, stopProtocolTask, releaseProtocolTask } from "./protocol-session.ts";
 import { mkdir, realpath, stat, writeFile } from "node:fs/promises";
@@ -185,7 +188,8 @@ function recordHandoffRelease(
   forced: boolean,
   primaryStoppedResult: PrimaryStoppedResult | null,
 ): void {
-  database.exec("BEGIN IMMEDIATE");
+  const ownsTransaction = !database.isTransaction;
+  if (ownsTransaction) database.exec("BEGIN IMMEDIATE");
   try {
     const current = loadRun(database, run.run_id);
     if (
@@ -240,9 +244,9 @@ function recordHandoffRelease(
         forced,
       },
     );
-    database.exec("COMMIT");
+    if (ownsTransaction) database.exec("COMMIT");
   } catch (error) {
-    database.exec("ROLLBACK");
+    if (ownsTransaction) database.exec("ROLLBACK");
     throw error;
   }
 }
@@ -465,48 +469,108 @@ export async function leaveCliSession(
 
   // Capture before the pane exits and descendants are reparented. Remote handoff
   // keeps its existing process policy; active turns never reach here.
-  const parkReceiptPath = `${tailPath}.processes.json`;
-  const parkIdentity = { runId: run.run_id, session: run.tmux_session_name ?? "", threadId: run.codex_thread_id! };
-  const parkProcesses = targetOwner === "none"
-    ? tmuxAlive && run.tmux_session_name
-      ? captureParkProcesses(run.tmux_session_name) : loadParkProcesses(parkReceiptPath, parkIdentity)
-    : [];
-  if (targetOwner === "none" && tmuxAlive) saveParkProcesses(parkReceiptPath, parkIdentity, parkProcesses);
-  let forced = false;
-  if (tmuxAlive && run.tmux_session_name) {
-    sendTmuxKeys(run.tmux_session_name, ["C-u"]);
-    sendTmuxKeys(run.tmux_session_name, ["C-d"]);
-    for (let attempt = 0; attempt < 40; attempt += 1) {
-      await new Promise((resolveDelay) => setTimeout(resolveDelay, 250));
-      if (!tmuxSessionExists(run.tmux_session_name)) break;
-      if (
-        attempt === 3 &&
-        targetOwner === "none" &&
-        terminalTurnCompleted
-      ) {
-        forced = true;
-        killTmuxSession(run.tmux_session_name);
-        break;
+  const isPrimaryPark = () => targetOwner === "none" && run.execution_mode === "live" &&
+    run.owner_state === "cli" && run.resource_state === "provisioned" &&
+    !run.previous_codex_thread_id && run.stop_reason === null &&
+    run.autonomous_successor_active === 0 && Boolean(run.worktree_path && run.codex_thread_id) && !task &&
+    !database.prepare(`SELECT 1 FROM run_codex_tasks WHERE run_id=? AND thread_id=?`).get(run.run_id, run.codex_thread_id) &&
+    !database.prepare(`SELECT 1 FROM run_review_fix_rounds WHERE run_id=? AND codex_thread_id=?`).get(run.run_id, run.codex_thread_id) &&
+    !database.prepare(`SELECT 1 FROM run_ci_repair_attempts WHERE run_id=? AND codex_thread_id=?`).get(run.run_id, run.codex_thread_id);
+  const discoverPrimaryOrphans = isPrimaryPark();
+  // Native admission is fenced through capture, signalling and ownership release.
+  // This cannot constrain independent external launchers (see documented limit).
+  if (discoverPrimaryOrphans) database.exec("BEGIN IMMEDIATE");
+  try {
+    if (discoverPrimaryOrphans) {
+      if (!isPrimaryPark()) fail("Park refused: primary lifecycle changed before capture");
+      const current = loadRun(database, run.run_id);
+      for (const key of ["run_state", "owner_state", "execution_mode", "resource_state", "worktree_path",
+        "codex_thread_id", "previous_codex_thread_id", "stop_reason", "tmux_session_name", "autonomous_successor_active"] as const)
+        if (current[key] !== run[key]) fail("Park refused: primary identity changed before capture");
+      for (const [table, condition] of [
+        ["run_control_requests", "request_state IN ('pending','processing')"],
+        ["run_ai_reviews", "review_state='running'"],
+        ["run_review_fix_rounds", "round_state IN ('running','waiting_ci','resolving')"],
+        ["run_ci_repair_attempts", "attempt_state IN ('running','waiting_ci')"],
+        ["run_autonomous_successions", "succession_state IN ('starting','running')"],
+        ["run_codex_tasks", "released_at IS NULL"],
+      ]) if (database.prepare(`SELECT 1 FROM ${table} WHERE run_id=? AND ${condition}`).get(run.run_id))
+        fail("Park refused: control or worker conflict");
+      if (database.prepare(`SELECT 1 FROM run_resources rr JOIN runs r USING(run_id)
+        WHERE rr.worktree_path=? AND rr.run_id<>? AND (r.owner_state<>'none' OR rr.tmux_session_name IS NOT NULL)`)
+        .get(run.worktree_path,run.run_id)) fail("Park refused: another run owns this copy");
+    }
+    const assertNoOtherSupervisor = (originalMayExist: boolean) => {
+      const panes = spawnSync("tmux", ["list-panes", "-a", "-F", "#{session_name}\t#{pane_current_path}"], {encoding:"utf8"});
+      if (panes.status === 1 && /no server running on|No such file or directory/u.test(panes.stderr)) return;
+      if (panes.status !== 0) fail("Park refused: supervisor evidence unavailable");
+      if (panes.stdout.trim().split("\n").some(line => {
+        const [session, cwd] = line.split("\t");
+        return (!originalMayExist || session !== run.tmux_session_name) && cwd &&
+          (cwd === run.worktree_path || cwd.startsWith(run.worktree_path! + "/"));
+      })) fail("Park refused: another supervisor uses this copy");
+    };
+    if (discoverPrimaryOrphans && tmuxAlive && run.tmux_session_name) {
+      const latest = capturePane(run.tmux_session_name);
+      if (transcriptBusy(latest) || transcriptWaitingOnApproval(latest) || !transcriptHasCompletedTurn(latest))
+        fail("Park refused: primary completion changed before capture");
+      assertNoOtherSupervisor(true);
+    }
+    const parkReceiptPath = `${tailPath}.processes.json`;
+    if (discoverPrimaryOrphans && !tmuxAlive && !existsSync(parkReceiptPath))
+      fail("Park refused: completed primary retry receipt unavailable");
+    const parkIdentity = { runId: run.run_id, session: run.tmux_session_name ?? "", threadId: run.codex_thread_id!, worktreePath: run.worktree_path! };
+    const parkProcesses = targetOwner === "none"
+      ? tmuxAlive && run.tmux_session_name
+        ? captureParkProcesses(run.tmux_session_name, discoverPrimaryOrphans && terminalTurnCompleted ? parkIdentity : undefined) : loadParkProcesses(parkReceiptPath, parkIdentity)
+      : [];
+    if (targetOwner === "none" && tmuxAlive) saveParkProcesses(parkReceiptPath, parkIdentity, parkProcesses);
+    if (discoverPrimaryOrphans) {
+      const owned = new Set(parkProcesses.map(entry => entry.pid));
+      if (worktreeWriters(run.worktree_path!).some(pid => !owned.has(pid)))
+        fail("Park refused: another writer uses this copy");
+    }
+    let forced = false;
+    if (tmuxAlive && run.tmux_session_name) {
+      sendTmuxKeys(run.tmux_session_name, ["C-u"]);
+      sendTmuxKeys(run.tmux_session_name, ["C-d"]);
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        await new Promise((resolveDelay) => setTimeout(resolveDelay, 250));
+        if (!tmuxSessionExists(run.tmux_session_name)) break;
+        if (
+          attempt === 3 &&
+          targetOwner === "none" &&
+          terminalTurnCompleted
+        ) {
+          forced = true;
+          killTmuxSession(run.tmux_session_name);
+          break;
+        }
+        if (attempt === 11 || attempt === 23) {
+          sendTmuxKeys(run.tmux_session_name, ["C-d"]);
+        }
       }
-      if (attempt === 11 || attempt === 23) {
-        sendTmuxKeys(run.tmux_session_name, ["C-d"]);
+      if (tmuxSessionExists(run.tmux_session_name)) {
+        fail(`Codex/tmux did not exit within the bounded handoff window`);
       }
     }
-    if (tmuxSessionExists(run.tmux_session_name)) {
-      fail(`Codex/tmux did not exit within the bounded handoff window`);
-    }
-  }
 
-  const cleanedDescendants = await cleanupParkProcesses(parkProcesses);
-  const primaryStoppedResult = targetOwner === "none" && terminalTurnCompleted &&
-    !run.previous_codex_thread_id && run.stop_reason === null
-    ? capturePrimaryStoppedResult(run.codex_thread_id!, run.worktree_path) : null;
-  recordHandoffRelease(database, run, plan.toState, targetOwner, tailPath, tmuxAlive, forced, primaryStoppedResult);
-  if (targetOwner === "none") clearParkProcesses(parkReceiptPath);
+    if (discoverPrimaryOrphans) assertNoOtherSupervisor(false);
+    const cleanedDescendants = await cleanupParkProcesses(parkProcesses);
+    if (discoverPrimaryOrphans && worktreeWriters(run.worktree_path!).length)
+      fail("Park refused: a writer remains after cleanup; ownership retained");
+    if (discoverPrimaryOrphans) assertNoRemainingPrimaryHelpers(parkIdentity);
+    const primaryStoppedResult = targetOwner === "none" && terminalTurnCompleted &&
+      !run.previous_codex_thread_id && run.stop_reason === null
+      ? capturePrimaryStoppedResult(run.codex_thread_id!, run.worktree_path) : null;
+    recordHandoffRelease(database, run, plan.toState, targetOwner, tailPath, tmuxAlive, forced, primaryStoppedResult);
+    if (discoverPrimaryOrphans) database.exec("COMMIT");
+    if (targetOwner === "none") clearParkProcesses(parkReceiptPath);
 
-  process.stdout.write(
-    `${JSON.stringify({ ok: true, apply: true, ...plan, forced, cleanedDescendants })}\n`,
-  );
+    process.stdout.write(
+      `${JSON.stringify({ ok: true, apply: true, ...plan, forced, cleanedDescendants })}\n`,
+    );
+  } finally { if (discoverPrimaryOrphans && database.isTransaction) database.exec("ROLLBACK"); }
 }
 
 function recordCliStop(

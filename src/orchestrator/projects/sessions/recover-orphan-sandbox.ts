@@ -4,7 +4,7 @@ import { readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { resolveKuramiHome } from "../../../core/kurami-home.ts";
-import { cleanupParkProcesses, descendantProcesses } from "./park-processes.ts";
+import { cleanupParkProcesses, descendantProcesses, hasPrimaryProcessProvenance } from "./park-processes.ts";
 import { worktreeWriters, assertNoWorktreeWriter } from "./recover-legacy-ci-timeout.ts";
 import { runFile } from "./session-shared.ts";
 
@@ -53,9 +53,8 @@ export function inspectOrphanSandbox(database: DatabaseSync, runId: string, pid:
   requireEvidence(realpathSync(`/proc/${pid}/cwd`) === worktree, "sandbox copy changed");
   const env = Object.fromEntries(readFileSync(`/proc/${pid}/environ`,"utf8").split("\0")
     .filter(value => value.includes("=")).map(value => [value.slice(0,value.indexOf("=")),value.slice(value.indexOf("=")+1)]));
-  requireEvidence(env.HERMES_RUN_ID === runId && env.HERMES_WORKTREE_PATH === worktree &&
-    env.CODEX_THREAD_ID === run!.codex_thread_id, "exact inherited task provenance unavailable");
-  requireEvidence(!env.HERMES_CODEX_TASK_ID, "protocol tasks require their own lifecycle");
+  requireEvidence(hasPrimaryProcessProvenance(pid, { runId, worktreePath: worktree, threadId: String(run!.codex_thread_id) }),
+    "exact inherited task provenance unavailable");
   // The old supervisor name is inherited by the primary launcher on current installations.
   // Without one, an operator cannot establish that its original supervisor is gone.
   requireEvidence(typeof env.TMUX === "string" && env.TMUX.length > 0, "supervisor provenance unavailable");
