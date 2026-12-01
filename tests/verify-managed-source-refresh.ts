@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { refreshManagedSource, type SourceAction, type SourceEffects } from "../src/orchestrator/projects/worktrees/refresh-source.ts";
-import { runExternal } from "../src/orchestrator/runtime/controller-execution.ts";
+import { runExternal, executePlannedAction, completeRequest } from "../src/orchestrator/runtime/controller-execution.ts";
 import { assertPreviewSourceRevision } from "../src/orchestrator/projects/previews/runtime.ts";
 import type { PlannedAction } from "../src/orchestrator/runtime/request-plan.ts";
 
@@ -173,6 +173,41 @@ try {
       return '{"ok":true}';
     });
     assert.equal(invoked,2); assert.equal(git(f.worktree,"rev-parse","HEAD"),f.head);
+  });
+  test(f => {
+    f.database.exec("UPDATE run_control_requests SET action='ci_repair'");
+    const plan={runId:"r_test",action:"repair_start",requestId:"rq_test"} as PlannedAction;
+    let calls=0;
+    const effects={internal:()=>null,complete:completeRequest,external:()=>runExternal(plan,()=>{calls++;throw new Error("live writer uses preserved worktree /private-path");})};
+    assert.throws(()=>executePlannedAction(f.database,plan,effects),/live writer/);
+    const request=f.database.prepare("SELECT request_state,result_json,completed_at FROM run_control_requests WHERE request_id='rq_test'").get()!;
+    assert.equal(request.request_state,"failed"); assert.ok(request.completed_at);
+    assert.equal(JSON.parse(String(request.result_json)).action,"ci_repair_preflight_failed");
+    assert.ok(!String(request.result_json).includes("/private-path"),"durable reason is sanitized");
+    assert.equal(f.database.prepare("SELECT count(*) n FROM run_ci_repair_attempts").get()!.n,0,"no repair budget consumed");
+    assert.equal(calls,1,"preflight refusal never invokes worker");
+    f.database.exec("UPDATE run_control_requests SET result_json='{\"winner\":true}'");
+    assert.throws(()=>executePlannedAction(f.database,plan,effects),/live writer/);
+    assert.equal(f.database.prepare("SELECT result_json FROM run_control_requests").get()!.result_json,'{"winner":true}',"terminal receipt cannot be overwritten");
+    f.database.exec("UPDATE run_control_requests SET request_state='pending'");
+    f.database.prepare(`INSERT INTO run_ci_repair_attempts(attempt_id,run_id,request_id,attempt_number,source_head_sha,source_ci_state,source_checks_json,attempt_state)
+      VALUES('cra_winner','r_test','rq_test',1,?,'failed','[]','running')`).run(f.head);
+    assert.throws(()=>executePlannedAction(f.database,plan,effects),/live writer/);
+    assert.equal(f.database.prepare("SELECT request_state FROM run_control_requests").get()!.request_state,"pending","a competing controller attempt wins");
+    assert.equal(f.database.prepare("SELECT result_json FROM run_control_requests").get()!.result_json,'{"winner":true}');
+    f.database.exec("DELETE FROM run_ci_repair_attempts");
+    assert.throws(()=>executePlannedAction(f.database,plan,effects),/live writer/);
+    assert.equal(f.database.prepare("SELECT request_state,result_json FROM run_control_requests").get()!.request_state,"pending");
+    assert.equal(f.database.prepare("SELECT result_json FROM run_control_requests").get()!.result_json,'{"winner":true}',"pending competing receipt is preserved");
+    f.database.exec("UPDATE run_control_requests SET request_state='processing'");
+    assert.throws(()=>executePlannedAction(f.database,plan,effects),/live writer/);
+    assert.equal(f.database.prepare("SELECT request_state FROM run_control_requests").get()!.request_state,"processing");
+    f.database.exec("UPDATE run_control_requests SET request_state='pending',result_json=NULL");
+    let phase=0;
+    assert.throws(()=>executePlannedAction(f.database,plan,{...effects,external:()=>runExternal(plan,()=>{
+      if(++phase===1)return '{}'; throw new Error("manager failure after admission");
+    })}),/manager failure/);
+    assert.equal(f.database.prepare("SELECT request_state FROM run_control_requests").get()!.request_state,"pending","post-admission failures retain existing lifecycle policy");
   });
   let calls=0;
   assert.throws(() => runExternal({runId:"r_test",action:"review_fix_start",requestId:"rq_test"} as PlannedAction,() => {

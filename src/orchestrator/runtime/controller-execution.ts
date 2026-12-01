@@ -375,15 +375,21 @@ export function applyInternal(database: DatabaseSync, plan: PlannedAction): unkn
   }
 }
 
+class SourcePreflightFailure extends Error {}
+
 export function runExternal(plan: PlannedAction, execute: (args: string[]) => string = args => executeExternalCommand(args, plan.action)): unknown {
   const args = externalCommand(plan.action, plan.runId, plan.requestId, plan.roundId);
   if (!args) fail(`No external command for ${plan.action}`);
   if (["review_fix_start", "repair_start", "preview_allocate", "preview_up"].includes(plan.action)) {
-    execute([
-      resolve(import.meta.dirname, "../projects/worktrees/refresh-source.ts"),
-      "--run-id", plan.runId, "--action", plan.action,
-      ...(plan.requestId ? ["--request-id", plan.requestId] : []), "--apply",
-    ]);
+    try {
+      execute([
+        resolve(import.meta.dirname, "../projects/worktrees/refresh-source.ts"),
+        "--run-id", plan.runId, "--action", plan.action,
+        ...(plan.requestId ? ["--request-id", plan.requestId] : []), "--apply",
+      ]);
+    } catch (error) {
+      throw new SourcePreflightFailure(error instanceof Error ? error.message : String(error), { cause: error });
+    }
   }
   const stdout = execute(args).trim();
   const lastLine = stdout.split("\n").filter(Boolean).at(-1);
@@ -467,6 +473,15 @@ export function executePlannedAction(
     }
     return result;
   } catch (error) {
+    if (plan.action === "repair_start" && plan.requestId && error instanceof SourcePreflightFailure) {
+      // No worker was invoked. Do not retry this owner request forever or consume
+      // its repair budget. A competing controller's attempt wins this fence.
+      database.prepare(`UPDATE run_control_requests SET request_state='failed',result_json=?,
+        completed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+        WHERE request_id=? AND run_id=? AND action='ci_repair' AND request_state='pending' AND result_json IS NULL
+          AND NOT EXISTS (SELECT 1 FROM run_ci_repair_attempts WHERE request_id=run_control_requests.request_id)`)
+        .run(JSON.stringify({action:"ci_repair_preflight_failed",reason:"CI repair did not start: managed source safety checks refused or were unavailable. Inspect controller diagnostics before requesting another repair."}),plan.requestId,plan.runId);
+    }
     if(plan.action === "retry" && plan.requestId)
       effects.complete(database,plan.requestId,"failed",{action:"retry_unconfirmed",reason:"Retry did not complete. Inspect the same session through chat before trying again."});
     if (previewRequest && plan.action === "preview_up") {
