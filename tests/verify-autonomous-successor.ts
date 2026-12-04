@@ -14,6 +14,7 @@ import { delimiter, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { promptFor } from "../src/orchestrator/projects/sessions/autonomous-successor.ts";
 import { imageMessage } from "./predecessor-image-fixture.ts";
+import { completedReportTerminal } from "./codex-terminal-fixture.ts";
 import { conversationRecords, lateChoices, writeConversation, verifyPredecessorConversation } from "./predecessor-conversation-fixture.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -145,9 +146,7 @@ case "$1" in
     printf '%s\n' "$FAKE_PANE_PID"
     ;;
   capture-pane)
-    printf '%s\n' 'No further work is needed.' \
-      '─ Worked for 1m 00s ─' \
-      '› Ask Codex to do anything'
+    printf '%s\n' "$FAKE_COMPLETED_TRANSCRIPT"
     ;;
   send-keys)
     case "$*" in
@@ -193,6 +192,7 @@ esac
       ...process.env,
       KURAMI_HOME: home,
       FAKE_PANE_PID: String(paneProcess.pid),
+      FAKE_COMPLETED_TRANSCRIPT: completedReportTerminal,
       ORCHESTRATOR_MIGRATIONS_DIR: resolve(app, "migrations"),
       CODEX_BIN: process.execPath,
       CODEX_HOME: codexHome,
@@ -560,6 +560,8 @@ syncBuiltinESMExports();`);
          WHERE run_id='r_successor'`,
       )
       .run();
+    // A Project review event may arrive while the successor still owns CLI.
+    synchronized.exec("UPDATE runs SET state='parked_review' WHERE run_id='r_successor'");
     synchronized.close();
     const postSyncOutput = execFileSync(process.execPath, [controllerPath], {
       encoding: "utf8",

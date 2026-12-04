@@ -7,6 +7,8 @@ import { availableRunControls, runControlStatus } from "../src/orchestrator/cont
 import { capturePrimaryStoppedResult, primaryStoppedDiagnostic, primaryStoppedSummary } from "../src/orchestrator/integrations/codex/primary-diagnostic.ts";
 import { threadControlPayload, controlComponents } from "../src/orchestrator/controls/discord.ts";
 import { inspectAiReview } from "../src/orchestrator/controls/ai-review.ts";
+import { transcriptHasCompletedTurn } from "../src/orchestrator/runtime/codex-terminal.ts";
+import { completedReportTerminal } from "./codex-terminal-fixture.ts";
 
 process.umask(0o077);
 
@@ -32,6 +34,22 @@ function runController(
 }
 
 async function main(): Promise<void> {
+  for (const transcript of [
+    completedReportTerminal,
+    completedReportTerminal.replace(" • 08:27", " · 08:27"),
+    completedReportTerminal.split("\n").map(line => `${line}   `).join("\n"),
+    "Worked for 50s • 09:50\n\n› Ask Codex to do anything",
+    "─ Worked for 1m 20s ─\n› Ask Codex to do anything",
+    "Worked for 50s\nToken usage: 100\nTo continue this session, run codex resume 01a23fe0-91d2-79c1-92f3-dc2f783bb37e",
+  ]) assert(transcriptHasCompletedTurn(transcript), "Supported terminal completion rejected");
+  for (const transcript of [
+    completedReportTerminal + "\nWorking (2s • esc to interrupt)",
+    completedReportTerminal + "\nWould you like to run this command?",
+    completedReportTerminal + "\nRequested permission\nPress enter to confirm",
+    completedReportTerminal.replace("› Ask Codex to do anything", "› owner is typing"),
+    completedReportTerminal.replace("▸ Worked for 1h 20m 44s • 08:27", "Still working"),
+    completedReportTerminal.replaceAll("────────────────────────────────────────────────────────────────────────────────\n", ""),
+  ]) assert(!transcriptHasCompletedTurn(transcript), "Incomplete or unsafe report counted as completion");
   const app = resolve(import.meta.dirname, "..");
   const home = await mkdtemp(resolve(tmpdir(), "kurami-autonomous-completion-"));
   const fakeBin = resolve(home, "fake-bin");
@@ -82,25 +100,20 @@ case "$1" in
   capture-pane)
     case "$*" in
       *cx-tt-201-complete*)
-        printf '%s\n' 'Implemented and verified the focused change.' \
-          'Worked for 50s • 09:50' \
-          '' \
-          '' \
-          '› Ask Codex to do anything'
+        if test -n "\${FAKE_CHANGED_CAPTURE:-}"; then
+          if test -f "$FAKE_CHANGED_CAPTURE"; then
+            printf '%s\n' 'Working (2s • esc to interrupt)'
+            exit 0
+          fi
+          : > "$FAKE_CHANGED_CAPTURE"
+        fi
+        printf '%s\n' "$FAKE_COMPLETED_TRANSCRIPT"
         ;;
       *cx-tt-202-active*)
-        printf '%s\n' 'Quoted terminal example:' \
-          'Worked for 1m 00s · 18:24' \
-          '' \
-          '› Ask Codex to do anything' \
-          'Working (12s • esc to interrupt)'
+        printf '%s\n' "$FAKE_COMPLETED_TRANSCRIPT" 'Working (12s • esc to interrupt)'
         ;;
       *cx-tt-203-approval*)
-        printf '%s\n' 'Implemented and verified the focused change.' \
-          'Worked for 1m 00s · 18:24' \
-          '' \
-          '› Ask Codex to do anything' \
-          'Would you like to run this command?'
+        printf '%s\n' "$FAKE_COMPLETED_TRANSCRIPT" 'Would you like to run this command?'
         ;;
       *cx-tt-204-stuck*)
         printf '%s\n' 'Implemented and verified the focused change.' \
@@ -181,6 +194,7 @@ esac
       KURAMI_HOME: home,
       CODEX_HOME: codexHome,
       FAKE_PANE_PID: String(paneProcess.pid),
+      FAKE_COMPLETED_TRANSCRIPT: completedReportTerminal,
       ORCHESTRATOR_MIGRATIONS_DIR: resolve(app, "migrations"),
       PATH: `${fakeBin}${delimiter}${process.env.PATH ?? ""}`,
       FAKE_COMPLETE_ALIVE: completeAlive,
@@ -320,6 +334,22 @@ esac
       !plan.plans?.some((entry) => entry.runId === "r_approval"),
       "An approval-blocked completion-like transcript was scheduled to park",
     );
+
+    // The manager must recapture, not trust the controller's earlier completion.
+    let changedCaptureFailure = "";
+    try {
+      execFileSync(process.execPath, [
+        resolve(app, "src/orchestrator/projects/sessions/manager.ts"),
+        "park", "--run-id", "r_complete", "--apply",
+      ], { encoding: "utf8", env: { ...env, FAKE_CHANGED_CAPTURE: resolve(home, "changed-capture") }, stdio: ["ignore", "pipe", "pipe"] });
+    } catch (error) {
+      changedCaptureFailure = (error as { stderr?: string }).stderr ?? String(error);
+    }
+    assert(changedCaptureFailure.includes("turn is still active"), "Changed second capture was not refused");
+    assert(!/^(?:send-keys|kill-session)\b/mu.test(await readFile(tmuxCalls, "utf8")), "Changed capture sent input or killed a writer");
+    const unchanged = new DatabaseSync(databasePath, { readOnly: true });
+    assert(unchanged.prepare("SELECT owner_state FROM runs WHERE run_id='r_complete'").get()?.owner_state === "cli", "Changed capture released durable ownership");
+    unchanged.close();
 
     const applied = runController(controllerPath, env, true);
     assert(
