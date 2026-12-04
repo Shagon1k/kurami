@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { completedReportTerminal as reportTerminal } from "./codex-terminal-fixture.ts";
 import {
   inspectRuntimeBudgets,
   recordRuntimeTimeout,
@@ -174,6 +175,10 @@ try {
     ),
     "An active main writer must not bypass its runtime budget",
   );
+  assert(shouldDeferCompletedMainWriter(main, reportTerminal), "Completed report-layout main writer was timed out");
+  assert(!shouldDeferCompletedMainWriter(main, reportTerminal + "\nWorking (2s • esc to interrupt)"), "Active report-layout writer bypassed timeout");
+  assert(!shouldDeferCompletedMainWriter(main, reportTerminal + "\nWould you like to run this command?"), "Approval-blocked writer bypassed timeout");
+  assert(!shouldDeferCompletedMainWriter(inspection.plans.find(plan => plan.kind === "ci_repair")!, reportTerminal), "Technical worker bypassed its runtime budget");
   const fakeBin = resolve(root, "bin");
   const fakeState = resolve(root, "tmux-alive");
   await mkdir(fakeBin, { recursive: true });

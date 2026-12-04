@@ -25,6 +25,10 @@ export function transcriptHasCompletedTurn(transcript: string): boolean {
     ) ||
     /^[ \t]*Worked for \d+(?:h|m|s)(?: \d+(?:m|s))* [·•] \d{1,2}:\d{2}[ \t]*\n(?:[ \t]*\n)*[ \t]*› Ask Codex to do anything[ \t]*$/mu.test(
       tail,
+    ) ||
+    // Current TUI puts the final report after the timed completion header.
+    /^[ \t]*▸ Worked for \d+(?:h|m|s)(?: \d+(?:m|s))* [·•] \d{1,2}:\d{2}[ \t]*\n[\s\S]*?^[ \t]*─+[ \t]*\n[ \t]*› Ask Codex to do anything[ \t]*$/mu.test(
+      tail,
     );
   return completed && !transcriptWaitingOnApproval(tail) && !transcriptBusy(tail);
 }
