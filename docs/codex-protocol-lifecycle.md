@@ -168,6 +168,17 @@ regression suite because it requires an installed Codex binary.
 
 The historical `Worked for 50s • 09:50` footer is covered by the legacy completion regression. It has no authority for protocol tasks.
 
+Legacy TUI parking also covers PF-80's timing-free final report. It requires the exact
+managed thread/worktree's native `task_started` → `task_complete` turn, with successful
+completion as the final rollout record, plus the empty idle prompt and no busy/approval
+state. Repeated fresh captures must preserve the entire pane and native rollout receipt;
+the pane ID/PID, Codex command and worktree are checked before release. Changed
+evidence refuses parking before input or signals. This fallback scans at most
+64 MiB and fails closed on missing, malformed, mismatched or larger evidence. It does
+not change protocol receipts, Remote handoff, PR/CI acceptance or release authority.
+`tests/fixtures/codex-pf80-no-timing.txt` preserves the observed pane; the lifecycle
+regression exercises both dry-run and applied parking in an isolated synthetic home.
+
 The matching English/Russian human pages are `codex-sessions`, `run-lifecycle` and
 `human-control`. No UI components were changed. No production Run Store migration or release
 operation was performed.
