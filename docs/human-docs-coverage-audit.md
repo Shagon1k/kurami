@@ -1,5 +1,34 @@
 # Human docs coverage audit — 2026-09-28
 
+## Weekly audit — 2026-12-07, proposal dp_2a6c32427782
+
+This is an unpublished documentation proposal, not an application release or evidence that a PR or decision card already exists.
+
+### Source, watermarks and scope
+
+- The assigned proposal was inspected read-only: state `drafting`, base `54330da350dcab0b6b17729a063a7425ea26b779`, matching its existing draft worktree and summary location. No second proposal was created.
+- The standalone audit clone is clean on `main` and marked `kurami-docs-audit-v1`. HEAD, `origin/main` and read-only live `git ls-remote` agree on `54330da350dcab0b6b17729a063a7425ea26b779`. The reflog records the wrapper's fast-forward at 04:00 UTC on the audit day. The installed wrapper checks the dedicated marker, root, branch and clean tree before fetching the main tracking ref and merging with `--ff-only`; it then invokes the inventory in that clone. This audit did not update the source or canonical application checkout.
+- The promoted docs marker records the same docs SHA, `revision: null` and retained `changelogRevision: ee02f37312508acac4d044cfcd223884d7e65bcc`. The existing trusted controller manifest passes `existingDeploymentManifest`'s private regular-file and schema checks and yields verified app SHA `ee02f37312508acac4d044cfcd223884d7e65bcc`. This verifies the recorded deployment watermark only, not newer runtime availability or an authenticated live smoke check. No credentials were inspected and no manifest was created or changed.
+- The promoted-docs range is empty. The full publication-baseline range `788787f077d42fc3b3346a4f4a612947b97ce2e8..54330da350dcab0b6b17729a063a7425ea26b779` contains 265 commits. The inventory covers this complete range and identifies four outstanding classifications. Earlier coverage evidence and all 290 existing ledger records are preserved. Previously classified changes were not reclassified; contentless merges are skipped only by the established parent-tree-equality rule.
+
+### Reviewed changes and paired coverage
+
+| Area and final source SHA | Source evidence and documentation comparison | Proposal |
+| --- | --- | --- |
+| Previous docs audit: `2967fa5d1183c0ce15ec26a8ef4259082aad7ab4` | Full diff changes only the ledger and coverage audit | Specific docs-only exclusion with bilingual explanation; no public application entry |
+| Discord attention-state CI repair: `d652909d3efd4407295d4e57ef0e94e90612db3c` | Card hydration calls shared `canRepairAttentionCi`; component eligibility retains existing ownership, thread and request guards. Regression assertions cover the released-worker boundary. Engineering-evidence and command pages in both languages already explain the two guarded attention exceptions and repair budget | Bilingual source classification only; no duplicate recovery instructions |
+| Primary sandbox cleanup and CI preflight refusal: `505a6ddc1930abee570fe4f1969cfe2548f2fc6b` | Inspect pane ancestry, adopted-root evidence, exact environment provenance, identity-bound saved receipt, pidfd cleanup and post-cleanup refusal checks. Source preflight fails only the still-pending CI request before any attempt exists. Paired session pages already describe the process and limits, but incorrectly restrict the executable name to `codex-linux-sandbox`; code also accepts the `codex` multicall executable with sandbox argv | Correct that concrete executable/argv mismatch in EN/RU; retain existing lifecycle boundaries and add a bilingual source classification |
+| Codex report-layout completion: `54330da350dcab0b6b17729a063a7425ea26b779` | `codex-terminal.ts` accepts a timed header before the final report, separator and exact idle prompt. Busy/approval checks remain; regression assertions cover changed recapture before exit input, autonomous completion, successors and runtime-budget behavior | Explain the report layout and pre-exit recapture in paired session pages; add a bilingual source classification |
+
+The impact map directs these changes to Projects and the command reference. Current code, relevant technical-reference and lifecycle material, paired owner controls, engineering evidence, command copy and session/controller diagrams were compared. The existing protocol identity and CI attempt diagrams remain accurate bounded overviews; no topology change is needed. Application regression assertions were inspected as source evidence, not executed. The three public source classifications are beyond the verified app watermark: source commit days are not runtime availability days.
+
+### Verification and handoff
+
+- `bin/kurami-dev-run node src/human-docs/tools/check-pages.ts codex-sessions engineering-evidence owner-controls commands discord-control-plane controller` passed: six paired routes, zero errors, 14 diagrams. Changed session copy and the relevant diagram definitions were inspected in EN/RU. No screenshots, authenticated runtime smoke or application regression execution are claimed.
+- `bin/kurami-dev-run node tests/human-docs/verify.ts` passed: 66 bilingual article pairs, Markdown subset, diagram kit, legacy routes, privacy and curated release gate.
+- Read-only `collectDocsAudit` using the unchanged source, draft ledger, promoted build marker and existing trusted deployment manifest returns `unclassifiedShas: []`, clean source, no commits since promoted docs and the unchanged verified app SHA. Parsed comparison confirms all 290 existing classifications are unchanged and exactly four were added.
+- Changes are restricted to the paired Codex session pages, ledger and this coverage report. The final bilingual summary hands the proposal to the approval worker, which owns subsequent checks, PR creation and the separate Publish/Discuss/Reject card. No commit, push, docs promotion, application deployment or infrastructure change was performed.
+
 ## Weekly audit — 2026-11-30, proposal dp_e775f9b64e93
 
 This is an unpublished documentation proposal, not an application release or evidence that a PR or decision card already exists.
