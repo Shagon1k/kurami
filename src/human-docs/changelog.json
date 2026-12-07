@@ -2,6 +2,31 @@
   "baseline": "4a38c09",
   "publicationBaseline": "788787f077d42fc3b3346a4f4a612947b97ce2e8",
   "commits": {
+    "2967fa5d1183c0ce15ec26a8ef4259082aad7ab4": {
+      "category": "operations",
+      "en": "Records the previous documentation audit and source classifications; application behavior is unchanged.",
+      "ru": "Сохранены предыдущий аудит документации и классификация исходных изменений; поведение приложения не изменилось.",
+      "exclusionScope": "docs-only",
+      "exclude": "Changes only the source classification ledger and documentation coverage audit; no application code or runtime behavior changes."
+    },
+    "d652909d3efd4407295d4e57ef0e94e90612db3c": {
+      "category": "fixed",
+      "page": "engineering-evidence",
+      "en": "Discord exposes Attempt CI fix in eligible attention states using shared backend eligibility, retaining exact delivery evidence and the existing repair budget.",
+      "ru": "Discord показывает Attempt CI fix для подходящих запусков, требующих внимания, по общей проверке допуска; точные свидетельства доставки и прежний лимит попыток сохраняются."
+    },
+    "505a6ddc1930abee570fe4f1969cfe2548f2fc6b": {
+      "category": "fixed",
+      "page": "codex-sessions",
+      "en": "Completed primary TUI parking cleans proven detached sandbox ancestry with identity-bound receipts and refuses release while writers or proven helpers remain; refused CI source preflight fails the request without spending a repair attempt.",
+      "ru": "При парковке завершённой основной TUI-задачи очищается подтверждённое дерево отделившегося sandbox по квитанции с точной привязкой; оставшиеся писатели или подтверждённые помощники блокируют освобождение. Отказ проверки исходников CI завершает запрос без расхода попытки."
+    },
+    "54330da350dcab0b6b17729a063a7425ea26b779": {
+      "category": "fixed",
+      "page": "codex-sessions",
+      "en": "Recognizes completed Codex TUI turns with a timed header followed by the final report and idle prompt, while busy or approval prompts and a changed recapture still block parking.",
+      "ru": "Распознаётся завершённый ход Codex TUI с заголовком времени перед итоговым отчётом и приглашением ввода; признаки работы, запрос подтверждения и изменившийся повторный снимок по-прежнему блокируют парковку."
+    },
     "4465e68fe989e0162662993354d6a0fc53444aac": {
       "category": "operations",
       "en": "Clarifies task-bound continuation, command tokens and external CI recovery in paired documentation; application behavior is unchanged.",
