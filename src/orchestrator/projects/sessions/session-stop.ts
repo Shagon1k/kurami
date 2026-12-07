@@ -1,7 +1,9 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { completeSuccessions } from "./complete-successions.ts";
-import { capturePrimaryStoppedResult, type PrimaryStoppedResult } from "../../integrations/codex/primary-diagnostic.ts";
+import { nativeCliHasEmptyPrompt } from "../../runtime/native-cli-completion.ts";
+import { inspectCodexPane } from "../../integrations/codex/primary-agent.ts";
+import { captureNativeCompletedTurn, capturePrimaryStoppedResult, type PrimaryStoppedResult } from "../../integrations/codex/primary-diagnostic.ts";
 import { worktreeWriters } from "./recover-legacy-ci-timeout.ts";
 import { assertNoRemainingPrimaryHelpers, captureParkProcesses, cleanupParkProcesses, saveParkProcesses, loadParkProcesses, clearParkProcesses } from "./park-processes.ts";
 import { taskForSession, protocolTurnSucceeded } from "../../integrations/codex/task-store.ts";
@@ -335,6 +337,19 @@ export async function leaveCliSession(
       ? "parked_review"
       : run.run_state;
   let terminalTurnCompleted = transcriptHasCompletedTurn(transcript);
+  const initialTranscript = transcript;
+  // Some native TUI versions omit Worked-for entirely. Never infer completion
+  // from report prose: require the exact native task receipt and an empty TUI.
+  const nativeCompletion = targetOwner === "none" && tmuxAlive && !terminalTurnCompleted && !task && nativeCliHasEmptyPrompt(transcript)
+    ? captureNativeCompletedTurn(run.codex_thread_id, run.worktree_path) : null;
+  const nativePane = nativeCompletion
+    ? JSON.stringify(inspectCodexPane(run.tmux_session_name!, run.worktree_path!)) : null;
+  const completionStillValid = (latest: string) => nativeCompletion
+    ? latest === initialTranscript && nativeCliHasEmptyPrompt(latest) &&
+      JSON.stringify(inspectCodexPane(run.tmux_session_name!, run.worktree_path!)) === nativePane &&
+      captureNativeCompletedTurn(run.codex_thread_id!, run.worktree_path) === nativeCompletion
+    : transcriptHasCompletedTurn(latest);
+  terminalTurnCompleted ||= Boolean(nativeCompletion);
   const initialPlan = {
     runId: run.run_id,
     fromState: run.run_state,
@@ -396,6 +411,11 @@ export async function leaveCliSession(
     }
   }
   if (!apply) {
+    if (nativeCompletion && run.tmux_session_name) {
+      await new Promise(resolveDelay => setTimeout(resolveDelay, 250));
+      if (!completionStillValid(capturePane(run.tmux_session_name)))
+        fail("Codex native completion evidence changed before park");
+    }
     process.stdout.write(
       `${JSON.stringify({ ok: true, apply: false, plan: initialPlan })}\n`,
     );
@@ -441,10 +461,11 @@ export async function leaveCliSession(
   }
 
   if (targetOwner === "none" && tmuxAlive && run.tmux_session_name) {
+    if (nativeCompletion) await new Promise(resolveDelay => setTimeout(resolveDelay, 250));
     transcript = capturePane(run.tmux_session_name);
     waitingOnApproval = transcriptWaitingOnApproval(transcript);
     busy = transcriptBusy(transcript);
-    terminalTurnCompleted = transcriptHasCompletedTurn(transcript);
+    terminalTurnCompleted = completionStillValid(transcript);
     if (waitingOnApproval)
       fail(`Codex is waiting for approval; resolve it before handoff`);
     if (busy) fail(`Codex turn is still active; handoff is not safe yet`);
@@ -512,7 +533,7 @@ export async function leaveCliSession(
     };
     if (discoverPrimaryOrphans && tmuxAlive && run.tmux_session_name) {
       const latest = capturePane(run.tmux_session_name);
-      if (transcriptBusy(latest) || transcriptWaitingOnApproval(latest) || !transcriptHasCompletedTurn(latest))
+      if (transcriptBusy(latest) || transcriptWaitingOnApproval(latest) || !completionStillValid(latest))
         fail("Park refused: primary completion changed before capture");
       assertNoOtherSupervisor(true);
     }

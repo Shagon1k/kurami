@@ -1,4 +1,5 @@
 import { transcriptHasCompletedTurn } from "../../runtime/codex-terminal.ts";
+import { nativeCliTurnCompleted } from "../../runtime/native-cli-completion.ts";
 import { spawnSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -421,8 +422,28 @@ export function recordRuntimeTimeout(
 export function shouldDeferCompletedMainWriter(
   plan: RuntimeBudgetPlan,
   transcript: string,
+  database?: DatabaseSync,
 ): boolean {
-  return plan.kind === "main_writer" && transcriptHasCompletedTurn(transcript);
+  if (plan.kind !== "main_writer") return false;
+  if (transcriptHasCompletedTurn(transcript)) return true;
+  if (!database || taskForSession(database, plan.tmuxSessionName)) return false;
+  // Resolve the current resources, not a stale timeout-plan identity. A native
+  // receipt for another run/thread/worktree must not waive this writer's budget.
+  const identity = database.prepare(`
+    SELECT rr.tmux_session_name, rr.codex_thread_id, rr.worktree_path
+    FROM runs r JOIN run_resources rr USING (run_id)
+    WHERE r.run_id=? AND r.state='running' AND r.owner_state='cli'
+      AND rr.tmux_session_name=?
+      AND NOT EXISTS (SELECT 1 FROM run_ci_repair_attempts a
+        WHERE a.run_id=r.run_id AND a.attempt_state='running')
+      AND NOT EXISTS (SELECT 1 FROM run_review_fix_rounds f
+        WHERE f.run_id=r.run_id AND f.round_state='running')
+      AND NOT EXISTS (SELECT 1 FROM run_ai_reviews ar
+        WHERE ar.run_id=r.run_id AND ar.review_state='running')
+  `).get(plan.runId, plan.tmuxSessionName) as {
+    tmux_session_name: string; codex_thread_id: string | null; worktree_path: string | null;
+  } | undefined;
+  return Boolean(identity && nativeCliTurnCompleted(transcript, plan.tmuxSessionName, identity));
 }
 
 async function applyPlan(
@@ -450,7 +471,7 @@ async function applyPlan(
       "-S",
       "-200",
     ]);
-    if (shouldDeferCompletedMainWriter(plan, transcript)) {
+    if (shouldDeferCompletedMainWriter(plan, transcript, database)) {
       return {
         ...plan,
         action: "completed_turn_deferred_to_controller",

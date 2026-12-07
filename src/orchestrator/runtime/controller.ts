@@ -4,6 +4,7 @@ import { canRepairAttentionCi } from "./ci-repair-eligibility.ts";
 import { LATEST_ATTENTION_VALUE_SQL } from "./run-projections.ts";
 import { spawnSync } from "node:child_process";
 import { transcriptHasCompletedTurn } from "./codex-terminal.ts";
+import { nativeCliTurnCompleted } from "./native-cli-completion.ts";
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { parse } from "yaml";
@@ -70,7 +71,7 @@ function runningLlmCount(database: DatabaseSync): number {
   return owned + reviews;
 }
 
-function managedCliTurnCompleted(sessionName: string): boolean {
+function managedCliTurnCompleted(run: RunRow, sessionName: string): boolean {
   if (!/^cx-[a-z0-9-]+$/u.test(sessionName)) return false;
   const result = spawnSync(
     "tmux",
@@ -89,10 +90,13 @@ function managedCliTurnCompleted(sessionName: string): boolean {
       stdio: ["ignore", "pipe", "ignore"],
     },
   );
-  return result.status === 0 && transcriptHasCompletedTurn(result.stdout);
+  return result.status === 0 && (transcriptHasCompletedTurn(result.stdout) ||
+    (run.run_state === "running" && run.owner_state === "cli" &&
+      run.repair_active_count === 0 && run.review_fix_active_count === 0 &&
+      run.review_active_count === 0 && nativeCliTurnCompleted(result.stdout, sessionName, run)));
 }
 
-function buildPlans(
+export function buildPlans(
   database: DatabaseSync,
   registry: ProjectsRegistry,
   config: OrchestratorConfig,
@@ -176,7 +180,7 @@ function buildPlans(
   }
   for (const run of automatic) {
     if (requestedRuns.has(run.run_id)) continue;
-    const plan = planAutomatic(run, registry, (session) => taskForSession(database,session) ? protocolTurnSucceeded(database,session) : managedCliTurnCompleted(session));
+    const plan = planAutomatic(run, registry, (session) => taskForSession(database,session) ? protocolTurnSucceeded(database,session) : managedCliTurnCompleted(run, session));
     if (plan) plans.push(plan);
   }
   return plans.map((plan) => {

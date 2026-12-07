@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { execFileSync } from "node:child_process";
 import { completedReportTerminal as reportTerminal } from "./codex-terminal-fixture.ts";
 import {
   inspectRuntimeBudgets,
@@ -17,6 +18,12 @@ import {
   stopManagedRuntime,
   type RuntimeBudgetConfig,
 } from "../src/orchestrator/projects/sessions/runtime-budget.ts";
+
+// Run native planning in its own scratch-home process: controller paths are
+// resolved at import time and must never leak into this legacy budget fixture.
+execFileSync(process.execPath, [resolve(import.meta.dirname, "verify-native-completion-planning.ts")], {
+  env: process.env, stdio: "inherit",
+});
 
 const root = await mkdtemp(resolve(tmpdir(), "kurami-runtime-budget-test-"));
 const databasePath = resolve(root, "orchestrator.db");
