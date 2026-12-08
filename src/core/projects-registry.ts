@@ -9,7 +9,7 @@ import { projectColors, type ProjectColor } from "../ui-library/tokens/index.ts"
 
 export type RegisteredProject = { key: string; name: string; repository: string; icon: string; color: ProjectColor };
 /** Icons a project may choose; anything else falls back to the generic project icon. */
-export const PROJECT_ICONS = ["project", "panda", "fox", "profile", "projects", "book", "news", "cinema", "chart"] as const;
+export const PROJECT_ICONS = ["project", "panda", "fox", "profile", "projects", "book", "news", "cinema", "chart", "pointUp", "mindBlown"] as const;
 
 /** The project's hue: its own `color` when it names a library hue, otherwise the next one by registry order. */
 export function projectColor(value: unknown, index: number): ProjectColor {

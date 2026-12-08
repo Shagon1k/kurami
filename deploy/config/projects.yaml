@@ -194,7 +194,7 @@ projects:
     owner: Shagon1k
     project_number: 4
     repository: Shagon1k/GoodPoint
-    icon: chart
+    icon: pointUp
     color: green
     status_field: Status
     human_control_label: human-control
@@ -226,7 +226,7 @@ projects:
     owner: Shagon1k
     project_number: 5
     repository: Shagon1k/YouCracked
-    icon: cinema
+    icon: mindBlown
     color: violet
     status_field: Status
     human_control_label: human-control

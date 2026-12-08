@@ -257,9 +257,20 @@ for(const lang of ["en","ru"]){
 }
 const iconFixture=structuredClone(fixture);
 // Icons come from the registry's `icon` field (src/core/projects-registry.ts), not from the name.
-iconFixture.projects=([["PickFlick","panda"],["TailorTales","fox"],["AHurynovich-CV","profile"]] as const).map(([name,icon],index)=>({...fixture.projects[0]!,key:`project-${index}`,name,icon}));
+const projectIcons = [
+  ["PickFlick", "panda"],
+  ["TailorTales", "fox"],
+  ["AHurynovich-CV", "profile"],
+  ["GoodPoint", "pointUp"],
+  ["YouCracked", "mindBlown"],
+] as const;
+iconFixture.projects = projectIcons.map(([name, icon], index) => ({
+  ...fixture.projects[0]!, key: `project-${index}`, name, icon,
+}));
 const iconPage=renderProjectsPage(iconFixture),mobileProjectNav=iconPage.split('id="mobile-menu-sections"')[1]!.split('</nav>')[0]!;
-for(const icon of ["projects","panda","fox","profile"] as const)assert.ok(mobileProjectNav.includes(iconPath(icon)),`mobile project navigation: ${icon}`);
+for (const icon of ["projects", ...projectIcons.map(([, icon]) => icon)] as const) {
+  assert.ok(mobileProjectNav.includes(iconPath(icon)), `mobile project navigation: ${icon}`);
+}
 assert.doesNotMatch(iconPage.split('<div class="site-header__inner container">')[1]!.split('</a>\n')[1]!.split('class="site-actions"')[0]!,/<svg/,'desktop project navigation remains text-only');
 // Project colours are carried by the icon and name; attention keeps its own tint.
 const colourRows=[...renderProjectsPage(fixture).matchAll(/<tr class="(projects-row[^"]*)"/g)].map(match=>match[1]!);
