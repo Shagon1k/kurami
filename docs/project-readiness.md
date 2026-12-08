@@ -37,7 +37,7 @@ Each entry in `deploy/config/projects.yaml` needs:
 - distinct configured values for `backlog`, `active`, `review`, `done`, and
   `deferred`;
 - optionally an `icon` for Projects navigation (`panda`, `fox`, `profile`,
-  `book`, `news`, `cinema`, `chart`; anything else shows the generic project
+  `book`, `news`, `cinema`, `chart`, `pointUp`, `mindBlown`; anything else shows the generic project
   icon);
 - optionally a `color` for its tasks in Projects (`blue`, `teal`, `green`,
   `violet`, `pink`, `gold`; without it, or with another value, the colour
