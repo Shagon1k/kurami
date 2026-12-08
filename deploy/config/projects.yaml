@@ -189,3 +189,67 @@ projects:
       index_file: index.html
       max_files: 250
       max_bytes: 16777216
+
+  good-point:
+    owner: Shagon1k
+    project_number: 4
+    repository: Shagon1k/GoodPoint
+    icon: chart
+    color: green
+    status_field: Status
+    human_control_label: human-control
+    discord:
+      guild_id: "1538486166330933358"
+      channel_id: "1579820728310571038"
+    statuses:
+      backlog: Backlog
+      active: In progress
+      review: Human Review
+      done: Done
+      deferred: Deferred
+    workspace:
+      canonical_repository: /home/shagon1k/_projects/GoodPoint
+      worktree_root: /home/shagon1k/_projects/.worktrees/good-point
+      base_branch: main
+      branch_prefix: GP
+    ci:
+      enabled: true
+      required_checks:
+        - Repository checks
+      missing_grace_minutes: 10
+    triage:
+      enabled: true
+      priority_field: Priority
+      effort_field: Effort
+
+  you-cracked:
+    owner: Shagon1k
+    project_number: 5
+    repository: Shagon1k/YouCracked
+    icon: cinema
+    color: violet
+    status_field: Status
+    human_control_label: human-control
+    discord:
+      guild_id: "1538486166330933358"
+      channel_id: "1579813854198894765"
+    statuses:
+      backlog: Backlog
+      active: In progress
+      review: Human Review
+      done: Done
+      deferred: Deferred
+    workspace:
+      canonical_repository: /home/shagon1k/_projects/YouCracked
+      worktree_root: /home/shagon1k/_projects/.worktrees/you-cracked
+      base_branch: main
+      branch_prefix: YC
+    ci:
+      enabled: true
+      required_checks:
+        - Repository checks
+      missing_grace_minutes: 10
+    triage:
+      enabled: true
+      priority_field: Priority
+      effort_field: Effort
