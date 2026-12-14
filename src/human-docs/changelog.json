@@ -2,6 +2,31 @@
   "baseline": "4a38c09",
   "publicationBaseline": "788787f077d42fc3b3346a4f4a612947b97ce2e8",
   "commits": {
+    "6ab1e7d2566d6e6f43aa2cd77f7f8f670e34bc87": {
+      "category": "operations",
+      "en": "Clarifies guarded TUI completion in paired documentation and records previous audit classifications; application behavior is unchanged.",
+      "ru": "В обеих языковых версиях уточнена проверка завершения TUI и сохранена классификация предыдущего аудита; поведение приложения не изменилось.",
+      "exclusionScope": "docs-only",
+      "exclude": "Changes only paired codex-sessions pages, the source classification ledger and coverage audit; no application code or runtime behavior changes."
+    },
+    "ac7cbb61b0bbcdeb9838df7f7a1067fc07e0e615": {
+      "category": "fixed",
+      "page": "codex-sessions",
+      "en": "Recognizes timing-free completed CLI turns from exact native task receipts and an empty idle pane; parking rechecks unchanged evidence and the runtime limit defers proven completed primary turns to the controller.",
+      "ru": "Завершённые CLI-ходы без заголовка времени распознаются по точной нативной квитанции и пустой неактивной панели; парковка повторно проверяет неизменность данных, а проверка лимита передаёт завершённую основную задачу контроллеру."
+    },
+    "bba312dc3b4e9729b0471f169cac44b38fb98169": {
+      "category": "new",
+      "page": "project-admission",
+      "en": "Adds two project registry entries and dedicated poller launchers with status, workspace, CI and triage mappings; source configuration does not establish that polling is installed or running.",
+      "ru": "Добавлены две записи реестра проектов и отдельные скрипты опроса с настройками статусов, рабочих копий, CI и сортировки задач; конфигурация в исходниках не подтверждает установку или работу опроса."
+    },
+    "d1b785ada20f9591e2365ae3f17f1c0a6aadf145": {
+      "category": "fixed",
+      "page": "owner-controls",
+      "en": "Mobile Projects navigation supports pointing-hand and exploding-head icons from the registry, matching corresponding Discord project symbols; desktop navigation remains text-only.",
+      "ru": "Мобильная навигация Projects поддерживает иконки указующей руки и взрывающейся головы из реестра, соответствующие символам проектов в Discord; навигация на компьютере остаётся текстовой."
+    },
     "2967fa5d1183c0ce15ec26a8ef4259082aad7ab4": {
       "category": "operations",
       "en": "Records the previous documentation audit and source classifications; application behavior is unchanged.",
