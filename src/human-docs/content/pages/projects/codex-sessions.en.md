@@ -63,6 +63,8 @@ Only `turn/completed` for that exact thread and turn can record terminal status.
 
 After completion the worker closes app-server and waits for process exit before recording `stopped_at`. The controller parks only a completed turn with no failure code and an acknowledged stop. It then removes the exact supervisor mapping and records `parked_review`, owner `none`. Terminal text has no authority for protocol tasks. TUI sessions still use guarded completion observation, including `Worked for 50s • 09:50` followed by the idle prompt. The report layout is also recognized: a timed `▸ Worked for` header, final report, separator and exact idle prompt. Busy and approval prompts prevent completion; parking rechecks the pane before sending exit input.
 
+Without a timing header, TUI completion requires the exact managed thread and working copy’s native `task_started` → `task_complete` receipt. Successful completion must be the final record, and the idle prompt must be empty. Parking rechecks the full pane, native receipt and pane identity across fresh captures. Missing, malformed, mismatched or larger-than-64-MiB history refuses this fallback. The runtime limit defers a proven completed primary turn to the controller rather than treating it as still running.
+
 A completed turn does not prove that code was committed, pushed, reviewed or accepted by CI. The existing Git and PR checks verify delivery, and CI verifies the exact resulting SHA. Review fixes with undelivered local changes remain preserved for attention. Technical cleanup and review-thread resolution keep their existing evidence checks.
 
 ## Restart, cancellation and limits

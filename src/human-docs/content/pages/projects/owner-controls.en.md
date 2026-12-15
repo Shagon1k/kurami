@@ -23,8 +23,8 @@ General, Clarity and Spec can be queued independently, including while another p
 Open Projects through the Apps menu. Choose a project in the header, search for
 a task, or sort by task, status and Kurami state. The interface defaults to
 English. On phones, the bottom panel opens Projects and Search; Settings contains
-language and theme in horizontal rows. Outline project icons distinguish folders,
-a panda, a fox and a profile card; selected links have a left rail. Each project has its own colour:
+language and theme in horizontal rows. Outline project icons come from the configured registry icon, not the project name.
+They include folders, a panda, a fox, a profile card, a pointing hand and an exploding head; selected links have a left rail. Each project has its own colour:
 the project icon and name tell tasks apart in the mixed list; Neon adds a soft glow around the icon.
 A subtle warm tint means "your decision needed"; a selected task has a quiet blue tint. Search opens at the top of the visible screen and adjusts to
 the keyboard. Desktop keeps project links and language in the header. The

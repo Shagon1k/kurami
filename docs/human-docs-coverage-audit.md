@@ -1,5 +1,36 @@
 # Human docs coverage audit — 2026-09-28
 
+## Weekly audit — 2026-12-14, proposal dp_499439048020
+
+This is an unpublished proposal, not an application release or proof that a PR or decision card already exists.
+
+### Source and watermarks
+
+The dedicated standalone audit clone has the `kurami-docs-audit-v1` marker, a clean `main`, and matching HEAD, origin/main and read-only live remote main at `d1b785ada20f9591e2365ae3f17f1c0a6aadf145`. Its reflog records the wrapper's fast-forward on the audit day. The wrapper validates the marked clone before fetching and merging with `--ff-only`. No application checkout or audit-source files were changed by this audit. The assigned draft started clean at that same SHA.
+
+The promoted-docs range is empty. The full publication-baseline range from `788787f077d42fc3b3346a4f4a612947b97ce2e8` contains 269 commits. Existing classifications and coverage are retained; four remaining final SHAs were inspected individually, rather than treating an empty promoted range as a complete ledger. Contentless merges retain the inventory's parent-tree-equality rule.
+
+The existing promoted release build and trusted controller manifest reproduce the supplied inventory: docs SHA equals source HEAD; verified application watermark is `ee02f37312508acac4d044cfcd223884d7e65bcc`. This is deployment-watermark verification, not a live authenticated smoke check. The newly classified source changes are not established as runtime-available by that older app watermark. Source commit dates are not deployment dates. No credentials or manifest contents were modified.
+
+### Changes, source evidence and paired coverage
+
+| Final source SHA | Evidence and impact-map comparison | Proposal |
+| --- | --- | --- |
+| `6ab1e7d2566d6e6f43aa2cd77f7f8f670e34bc87` | Diff touches only paired session pages, ledger and coverage audit | Specific docs-only exclusion and bilingual explanation |
+| `ac7cbb61b0bbcdeb9838df7f7a1067fc07e0e615` | Native completion reader, controller, runtime-budget and session-stop code implement exact task receipts, inactive empty prompts, fresh stable captures and bounded full-history reads; internal lifecycle reference agrees. Session copy describes timed layouts but omits timing-free completion | Add matched EN/RU explanation in codex-sessions and a fixed classification; keep protocol, Remote, delivery and release boundaries unchanged |
+| `bba312dc3b4e9729b0471f169cac44b38fb98169` | Registry adds two projects with status/workspace/CI/triage mappings and bounded poller launch scripts. Admission and lifecycle diagrams describe the same generic mechanisms | Bilingual source classification only; no private registry inventory or claim that pollers are installed or running |
+| `d1b785ada20f9591e2365ae3f17f1c0a6aadf145` | Registry allowlist, shared icon paths and mobile-navigation regression assertions add two project symbols; desktop remains text-only. Owner-controls icon examples omit both | Update both owner-controls translations to explain registry-selected icons and include both symbols; add fixed classification |
+
+Existing diagrams remain accurate: neither timing-free evidence nor extra registry icons changes their protocol/ownership or admission topology. Regression assertions were inspected as evidence; application regression suites were not executed and do not establish deployment.
+
+### Verification
+
+- `node src/human-docs/tools/check-pages.ts codex-sessions owner-controls`: two pages rendered in both languages, zero errors, two diagrams.
+- `node tests/human-docs/verify.ts`: passed, including 66 bilingual pages, privacy, Markdown subset, diagram kit, routes and curated release gate.
+- Changed EN/RU paragraphs were inspected against current source; no layout or diagram geometry was changed. No screenshot-based visual audit is claimed.
+- The first inventory retry without a promoted marker hit the 250-commit unpublished-range guard; no workaround or synthetic marker was used. Repeating with the existing promoted build and trusted controller manifest succeeded and returned zero unclassified SHAs for the draft ledger.
+- Changes are restricted to four paired page files, the ledger and this coverage record. No commit, push, publication, application deployment or external settings change was performed.
+
 ## Weekly audit — 2026-12-07, proposal dp_2a6c32427782
 
 This is an unpublished documentation proposal, not an application release or evidence that a PR or decision card already exists.
