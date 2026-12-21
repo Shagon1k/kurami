@@ -1,5 +1,29 @@
 # Human docs coverage audit — 2026-09-28
 
+## Weekly audit — 2026-12-21, proposal dp_c70db75f83bd
+
+This is an unpublished ledger-only proposal, not an application release or proof that a PR or decision card already exists.
+
+### Source and watermarks
+
+- The assigned proposal is `drafting`, based on `fa19daf0a389251fa07e66227a82a16dcbe50722`, with the expected draft worktree and summary destination. The draft started clean; no second proposal was created.
+- The dedicated standalone audit clone has the `kurami-docs-audit-v1` marker and a clean `main`. HEAD, origin/main and read-only live remote main agree on `fa19daf0a389251fa07e66227a82a16dcbe50722`. Its reflog records the wrapper's fast-forward at 04:00 UTC on the audit day. The wrapper validates the marked clone before fetching its tracking ref and merging with `--ff-only`. Neither the audit source nor the canonical application checkout was changed by this audit.
+- The promoted-docs range is empty. The full publication-baseline range from `788787f077d42fc3b3346a4f4a612947b97ce2e8` contains 270 commits. The inventory covers that range and identified one outstanding final SHA; all 298 existing classifications are preserved. Contentless merges remain subject to the inventory's parent-tree-equality rule.
+- A read-only inventory using the existing promoted build marker and private trusted controller manifest confirms docs SHA equals source HEAD and verified application watermark `ee02f37312508acac4d044cfcd223884d7e65bcc`. This verifies the recorded deployment watermark, not a live authenticated smoke check or runtime availability of later source commits. Source commit dates are not deployment dates. No credentials were inspected and no manifest was created or changed.
+
+### Reviewed change and paired coverage
+
+The full diff of `fa19daf0a389251fa07e66227a82a16dcbe50722` changes only paired codex-sessions and owner-controls pages, the classification ledger and the previous coverage audit. Under the impact map it adds no application or operational behavior. The draft adds one bilingual `operations` classification with a specific `docs-only` exclusion; no public application entry or reader-page rewrite is needed.
+
+The EN/RU timing-free completion paragraphs match the native reader's exact thread/worktree and task-start/completion checks, final successful record and 64 MiB bound. Paired owner-controls copy already explains registry-selected mobile icons and the two added symbols. The session identity diagrams remain accurate: the documentation clarification changes neither protocol ownership nor the separate Git/PR/CI delivery boundary. Existing coverage and classifications for earlier source changes are retained rather than duplicated.
+
+### Verification and handoff
+
+- `bin/kurami-dev-run node src/human-docs/tools/check-pages.ts codex-sessions owner-controls` passed: two paired routes, zero errors, two diagrams. Relevant EN/RU paragraphs and diagram definitions were inspected; no screenshots or visual audit are claimed.
+- `bin/kurami-dev-run node tests/human-docs/verify.ts` passed: 66 bilingual page pairs, Markdown subset, diagram kit, legacy routes, privacy and curated release gate. No application regression suite or live smoke check was run.
+- Repeating the read-only inventory against the draft ledger returns zero unclassified SHAs, clean source, an empty promoted-docs range and the unchanged verified app watermark. Parsed comparison confirms exactly one new classification and all previous records unchanged.
+- Changes are restricted to the ledger and this coverage record. The final bilingual summary hands the draft to the approval worker for its own checks, PR and separate decision card. No commit, push, docs promotion, application deployment or external settings change was performed.
+
 ## Weekly audit — 2026-12-14, proposal dp_499439048020
 
 This is an unpublished proposal, not an application release or proof that a PR or decision card already exists.

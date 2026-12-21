@@ -2,6 +2,13 @@
   "baseline": "4a38c09",
   "publicationBaseline": "788787f077d42fc3b3346a4f4a612947b97ce2e8",
   "commits": {
+    "fa19daf0a389251fa07e66227a82a16dcbe50722": {
+      "category": "operations",
+      "en": "Clarifies timing-free TUI completion and registry-selected project icons in paired documentation and records the previous audit classifications; application behavior is unchanged.",
+      "ru": "В обеих языковых версиях уточнены завершение TUI без заголовка времени и выбор иконок проектов из реестра; сохранена классификация предыдущего аудита. Поведение приложения не изменилось.",
+      "exclusionScope": "docs-only",
+      "exclude": "Changes only paired codex-sessions and owner-controls pages, the source classification ledger and coverage audit; no application code or runtime behavior changes."
+    },
     "6ab1e7d2566d6e6f43aa2cd77f7f8f670e34bc87": {
       "category": "operations",
       "en": "Clarifies guarded TUI completion in paired documentation and records previous audit classifications; application behavior is unchanged.",
